@@ -155,6 +155,7 @@ def main():
             ok, viesti = maarita_vuoro(valittu_vuoro, valittu_tekija)
             if ok:
                 st.success(viesti)
+                st.rerun()
             else:
                 st.warning(viesti)
     else:
@@ -178,6 +179,7 @@ def main():
         try:
             lisaa_poissaolovali(poissa_tekija, alku, loppu)
             st.success("Poissaolo päivitetty.")
+            st.rerun()
         except ValueError as e:
             st.error(str(e))
 
