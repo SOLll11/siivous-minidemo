@@ -81,12 +81,23 @@ def lisaa_poissaolopaiva(tekija, pvm: date):
 def lisaa_poissaolovali(tekija: tyontekija, alku: date, loppu: date):
     if loppu < alku:
         raise ValueError("Loppupäivä ei voi olla ennen alkupäivää.")
+    lisatyt = []
     nykyinen = alku
     while nykyinen <= loppu:
         if nykyinen not in tekija.poissa_paivina:
             tekija.poissa_paivina.append(nykyinen)
         nykyinen += timedelta(days=1)
     tekija.poissa_paivina.sort()
+
+    if lisatyt:
+        return (
+            f"Vahvistus: merkittiin {len(lisatyt)} uutta poissaolopäivää henkilölle "
+            f"{tekija.nimi} ({alku} – {loppu})."
+        )
+    return (
+        f"Vahvistus: aikavälin {alku} – {loppu} poissaolopäivät oli jo merkitty "
+        f"henkilölle {tekija.nimi}."
+    )
 
 def maarita_vuoro(tehtava: tyotehtava, tekija: tyontekija) -> tuple[bool, str]:
     if not on_vapaana_paivana(tekija, tehtava.pvm):
@@ -137,7 +148,7 @@ def main():
     tehtavat = st.session_state.tehtavat
 
     st.subheader("Määritä vapaa vuoro työntekijälle")
-    vapaat = [v for v in loyda_vapaat(tehtavat) if v in tehtavat]
+    vapaat = loyda_vapaat(tehtavat)
 
     if vapaat:
         valittu_vuoro = st.selectbox(
@@ -177,8 +188,8 @@ def main():
 
     if st.button("Merkitse poissaolo"):
         try:
-            lisaa_poissaolovali(poissa_tekija, alku, loppu)
-            st.success("Poissaolo päivitetty.")
+            viesti = lisaa_poissaolovali(poissa_tekija, alku, loppu)
+            st.session_state["poissaolo_vahvistus"] = viesti
             st.rerun()
         except ValueError as e:
             st.error(str(e))
@@ -270,12 +281,19 @@ def main():
             st.info("Ei työvuoroja poistettavaksi.")
 
     st.subheader("Nykytila")
+    if "poissaolo_vahvistus" in st.session_state:
+        st.success(st.session_state.pop("poissaolo_vahvistus"))
+
     st.write("**Työntekijät ja poissaolot:**")
     for t in tyontekijat:
-        poissa_str = ", ".join(str(p) for p in
-                               t.poissa_paivina) if t.poissa_paivina else "Ei poissaoloja"
+        poissa_str = (
+            ", ".join(str(p) for p in t.poissa_paivina)
+            if t.poissa_paivina
+            else "Ei poissaoloja"
+        )
         st.write(
-            f"- {t.nimi} ({t.tyo_id}): {len(t.tyotehtavat)} vuoroa | Poissa: {poissa_str}")
+            f"- {t.nimi} ({t.tyo_id}): {len(t.tyotehtavat)} vuoroa | Poissa: {poissa_str}"
+        )
 
     st.write("**Työtehtävät:**")
     for v in tehtavat:
