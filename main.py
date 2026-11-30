@@ -22,13 +22,11 @@ class tyotehtava:
     tyontekija: Optional[tyontekija] = None
 
 
-kaikki_tyontekijat: list[tyontekija] = []
-kaikki_tyotehtavat: list[tyotehtava] = []
 
 
-def lisaa_tyontekija(tyo_id, nimi):
+def lisaa_tyontekija(tyontekijalista, tyo_id, nimi):
     uusi = tyontekija(tyo_id=tyo_id, nimi=nimi)
-    kaikki_tyontekijat.append(uusi)
+    tyontekijalista.append(uusi)
     return uusi
 
 def poista_tyontekija(tyontekijalista, tehtavalista, poistettava):
@@ -43,15 +41,20 @@ def poista_tyontekija(tyontekijalista, tehtavalista, poistettava):
 
     return False, "Työntekijää ei löytynyt."
 
-def lisaa_tyotehtava(tehtava, paikka, pvm, vapaa: bool = True, tekija: Optional[tyontekija] = None):
-
+def lisaa_tyotehtava(tehtavalista,tehtava,paikka,pvm,vapaa=True,tekija=None):
     if tekija is not None:
         vapaa = False
-    uusi = tyotehtava(tehtava=tehtava, paikka=paikka, pvm=pvm, vapaa=vapaa,
-                      tyontekija=tekija)
-    kaikki_tyotehtavat.append(uusi)
-    if tekija is not None:
+    uusi = tyotehtava(
+        tehtava=tehtava,
+        paikka=paikka,
+        pvm=pvm,
+        vapaa=vapaa,
+        tyontekija=tekija,
+    )
+    tehtavalista.append(uusi)
+    if tekija is not None and uusi not in tekija.tyotehtavat:
         tekija.tyotehtavat.append(uusi)
+    return uusi
 
 def poista_tyotehtava(tyontekijalista, tehtavalista, poistettava_vuoro):
     for t in tyontekijalista:
@@ -67,8 +70,7 @@ def poista_tyotehtava(tyontekijalista, tehtavalista, poistettava_vuoro):
 def loyda_vapaat(tehtavalista):
     return [t for t in tehtavalista if t.vapaa and t.tyontekija is None]
 
-def poissa_tanaan(pvm: date):
-    return [t for t in kaikki_tyontekijat if pvm in t.poissa_paivina]
+
 
 def on_vapaana_paivana(tekija: tyontekija, pvm: date) -> bool:
     return pvm not in tekija.poissa_paivina
@@ -86,6 +88,7 @@ def lisaa_poissaolovali(tekija: tyontekija, alku: date, loppu: date):
     while nykyinen <= loppu:
         if nykyinen not in tekija.poissa_paivina:
             tekija.poissa_paivina.append(nykyinen)
+            lisatyt.append(nykyinen)
         nykyinen += timedelta(days=1)
     tekija.poissa_paivina.sort()
 
@@ -113,31 +116,30 @@ def maarita_vuoro(tehtava: tyotehtava, tekija: tyontekija) -> tuple[bool, str]:
     return True, f"Vuoro '{tehtava.tehtava}' ({tehtava.paikka}) määritettiin henkilölle {tekija.nimi}."
 
 def alusta_demodata():
-    kaikki_tyontekijat.clear()
-    kaikki_tyotehtavat.clear()
+    tyontekijat_lista = []
+    tehtavat_lista = []
 
-    t1 = lisaa_tyontekija("S01", "Aino Virtanen")
-    t2 = lisaa_tyontekija("S02", "Mikko Koskinen")
-    t3 = lisaa_tyontekija("S03", "Sara Nieminen")
-    t4 = lisaa_tyontekija("S04", "Joonas Heikkinen")
-    t5 = lisaa_tyontekija("S05", "Emilia Laine")
-    t6 = lisaa_tyontekija("S06", "Oskari Mäkelä")
+    t1 = lisaa_tyontekija(tyontekijat_lista, "S01", "Aino Virtanen")
+    t2 = lisaa_tyontekija(tyontekijat_lista, "S02", "Mikko Koskinen")
+    t3 = lisaa_tyontekija(tyontekijat_lista, "S03", "Sara Nieminen")
+    t4 = lisaa_tyontekija(tyontekijat_lista, "S04", "Joonas Heikkinen")
+    t5 = lisaa_tyontekija(tyontekijat_lista, "S05", "Emilia Laine")
+    t6 = lisaa_tyontekija(tyontekijat_lista, "S06", "Oskari Mäkelä")
 
     lisaa_poissaolopaiva(t1, date(2026, 12, 1))
 
-    lisaa_tyotehtava("Toimistosiivous", "Keskustori 4", date(2026, 12, 1),
-                     vapaa=True)
-    lisaa_tyotehtava("Porrassiivous", "Hämeenkatu 12", date(2026, 12, 1),
-                     vapaa=True)
-    lisaa_tyotehtava("Myymäläsiivous", "Ratinan rantatie 1", date(2026, 12, 2),
-                     tekija=t2)
-    return kaikki_tyontekijat, kaikki_tyotehtavat
+    lisaa_tyotehtava(tehtavat_lista, "Toimistosiivous", "Keskustori 4", date(2026, 12, 1), vapaa=True)
+    lisaa_tyotehtava(tehtavat_lista, "Porrassiivous", "Hämeenkatu 12", date(2026, 12, 1), vapaa=True)
+    lisaa_tyotehtava(tehtavat_lista, "Myymäläsiivous", "Ratinan rantatie 1", date(2026, 12, 2), tekija=t2)
+
+    return tyontekijat_lista, tehtavat_lista
 
 def main():
     st.set_page_config(page_title="Siivousvuorojen minidemo", layout="wide")
     st.title("Siivousvuorojen toiminnanohjaus — Minidemo")
     st.caption(
-        "Kuvitteellinen demoympäristö vuorosuunnitteluun ja poissaolojen tarkistukseen.")
+        "Kuvitteellinen demoympäristö vuorosuunnitteluun ja poissaolojen tarkistukseen."
+    )
 
     if "tyontekijat" not in st.session_state or "tehtavat" not in st.session_state:
         t_lista, v_lista = alusta_demodata()
@@ -146,60 +148,74 @@ def main():
 
     tyontekijat = st.session_state.tyontekijat
     tehtavat = st.session_state.tehtavat
+    tekija_map = {t.tyo_id: t for t in tyontekijat}
 
     st.subheader("Määritä vapaa vuoro työntekijälle")
     vapaat = loyda_vapaat(tehtavat)
 
-    if vapaat:
+    if vapaat and tyontekijat:
         valittu_vuoro = st.selectbox(
             "Valitse vapaa työtehtävä",
             vapaat,
+            key="valittu_vapaa_vuoro",
             format_func=lambda v: f"{v.pvm} — {v.tehtava} ({v.paikka})",
         )
-        valittu_tekija = st.selectbox(
+        valittu_tekija_id = st.selectbox(
             "Valitse työntekijä",
-            tyontekijat,
-            format_func=lambda t: f"{t.tyo_id} — {t.nimi}",
+            list(tekija_map.keys()),
+            key="valittu_vuoro_tekija_id",
+            format_func=lambda tid: f"{tid} — {tekija_map[tid].nimi}",
         )
 
         if st.button("Määritä vuoro"):
-            ok, viesti = maarita_vuoro(valittu_vuoro, valittu_tekija)
-            if ok:
-                st.success(viesti)
-                st.rerun()
+            kohde_tekija = tekija_map.get(valittu_tekija_id)
+            if kohde_tekija is None:
+                st.error("Valittua työntekijää ei löytynyt.")
             else:
-                st.warning(viesti)
+                ok, viesti = maarita_vuoro(valittu_vuoro, kohde_tekija)
+                if ok:
+                    st.session_state["toiminto_vahvistus"] = viesti
+                    st.rerun()
+                else:
+                    st.warning(viesti)
     else:
-        st.info("Ei vapaita työtehtäviä tällä hetkellä.")
+        st.info("Ei vapaita työtehtäviä tai työntekijöitä tällä hetkellä.")
 
     st.subheader("Poissaolojen kirjaus")
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        poissa_tekija = st.selectbox(
-            "Työntekijä poissaoloon",
-            tyontekijat,
-            key="poissa_tekija",
-            format_func=lambda t: t.nimi,
-        )
-    with col2:
-        alku = st.date_input("Alkupäivä", value=date(2026, 12, 1))
-    with col3:
-        loppu = st.date_input("Loppupäivä", value=date(2026, 12, 1))
+    if tyontekijat:
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            valittu_poissa_id = st.selectbox(
+                "Työntekijä poissaoloon",
+                list(tekija_map.keys()),
+                key="poissa_tekija_id",
+                format_func=lambda tid: f"{tid} — {tekija_map[tid].nimi}",
+            )
+        with col2:
+            alku = st.date_input("Alkupäivä", value=date(2026, 12, 1), key="poissa_alku")
+        with col3:
+            loppu = st.date_input("Loppupäivä", value=date(2026, 12, 1), key="poissa_loppu")
 
-    if st.button("Merkitse poissaolo"):
-        try:
-            viesti = lisaa_poissaolovali(poissa_tekija, alku, loppu)
-            st.session_state["poissaolo_vahvistus"] = viesti
-            st.rerun()
-        except ValueError as e:
-            st.error(str(e))
+        if st.button("Merkitse poissaolo"):
+            kohde = tekija_map.get(valittu_poissa_id)
+            if kohde is None:
+                st.error("Valittua työntekijää ei löytynyt.")
+            else:
+                try:
+                    viesti = lisaa_poissaolovali(kohde, alku, loppu)
+                    st.session_state["toiminto_vahvistus"] = viesti
+                    st.rerun()
+                except ValueError as e:
+                    st.error(str(e))
+    else:
+        st.info("Ei työntekijöitä poissaolojen kirjaukseen.")
 
     st.subheader("Työntekijöiden hallinta")
     col_lisaa, col_poista = st.columns(2)
 
     with col_lisaa:
         st.write("**Lisää uusi työntekijä**")
-        uusi_id = st.text_input("Työntekijä-ID", placeholder="esim. S04")
+        uusi_id = st.text_input("Työntekijä-ID", placeholder="esim. S07")
         uusi_nimi = st.text_input("Nimi", placeholder="esim. Leo Lahtinen")
 
         if st.button("Lisää työntekijä"):
@@ -210,39 +226,43 @@ def main():
             elif any(t.tyo_id == id_siisti for t in tyontekijat):
                 st.warning(f"Työntekijä-ID '{id_siisti}' on jo käytössä.")
             else:
-                uusi = tyontekija(tyo_id=id_siisti, nimi=nimi_siisti)
-                tyontekijat.append(uusi)
-                st.success(
-                    f"Lisättiin työntekijä {uusi.nimi} ({uusi.tyo_id}).")
+                uusi = lisaa_tyontekija(tyontekijat, id_siisti, nimi_siisti)
+                st.session_state["toiminto_vahvistus"] = (
+                    f"Lisättiin työntekijä {uusi.nimi} ({uusi.tyo_id})."
+                )
                 st.rerun()
 
     with col_poista:
         st.write("**Poista työntekijä**")
         if tyontekijat:
-            poistettava = st.selectbox(
+            poistettava_id = st.selectbox(
                 "Valitse poistettava työntekijä",
-                tyontekijat,
-                key="poistettava_tyontekija",
-                format_func=lambda t: f"{t.tyo_id} — {t.nimi}",
+                list(tekija_map.keys()),
+                key="poistettava_tyontekija_id",
+                format_func=lambda tid: f"{tid} — {tekija_map[tid].nimi}",
             )
             if st.button("Poista työntekijä"):
-                ok, viesti = poista_tyontekija(tyontekijat, tehtavat,
-                                               poistettava)
-                if ok:
-                    st.success(viesti)
-                    st.rerun()
+                poistettava = tekija_map.get(poistettava_id)
+                if poistettava is None:
+                    st.warning("Työntekijää ei löytynyt.")
                 else:
-                    st.warning(viesti)
+                    ok, viesti = poista_tyontekija(tyontekijat, tehtavat, poistettava)
+                    if ok:
+                        st.session_state["toiminto_vahvistus"] = viesti
+                        st.rerun()
+                    else:
+                        st.warning(viesti)
         else:
             st.info("Ei työntekijöitä poistettavaksi.")
 
     st.subheader("Työvuorojen hallinta")
     col_lisaa_v, col_poista_v = st.columns(2)
+
     with col_lisaa_v:
         st.write("**Lisää uusi työvuoro**")
         uusi_tehtava = st.text_input("Tehtäväkuvaus", placeholder="esim. Toimistosiivous")
-        uusi_paikka = st.text_input("paikka", placeholder="esim. Hämeenkatu 36")
-        uusi_pvm = st.date_input("Päivämäärä", value=date.today(), key="uusi_vuoro_pvm")
+        uusi_paikka = st.text_input("Paikka", placeholder="esim. Hämeenkatu 36")
+        uusi_pvm = st.date_input("Päivämäärä", value=date(2026, 12, 1), key="uusi_vuoro_pvm")
 
         if st.button("Lisää työvuoro"):
             tehtava_siisti = uusi_tehtava.strip()
@@ -250,16 +270,18 @@ def main():
             if not tehtava_siisti or not paikka_siisti:
                 st.warning("Anna sekä tehtävä että paikka.")
             else:
-                uusi = tyotehtava(
-                    tehtava=tehtava_siisti,
-                    paikka=paikka_siisti,
-                    pvm=uusi_pvm,
+                uusi = lisaa_tyotehtava(
+                    tehtavat,
+                    tehtava_siisti,
+                    paikka_siisti,
+                    uusi_pvm,
                     vapaa=True,
                 )
-                tehtavat.append(uusi)
-                st.success(
-                    f"Lisättiin työvuoro '{uusi.tehtava}' ({uusi.paikka}, {uusi.pvm}).")
+                st.session_state["toiminto_vahvistus"] = (
+                    f"Lisättiin työvuoro '{uusi.tehtava}' ({uusi.paikka}, {uusi.pvm})."
+                )
                 st.rerun()
+
     with col_poista_v:
         st.write("**Poista työvuoro**")
         if tehtavat:
@@ -270,10 +292,9 @@ def main():
                 format_func=lambda v: f"{v.pvm} — {v.tehtava} ({v.paikka})",
             )
             if st.button("Poista työvuoro"):
-                ok, viesti = poista_tyotehtava(tyontekijat, tehtavat,
-                                               poistettava_vuoro)
+                ok, viesti = poista_tyotehtava(tyontekijat, tehtavat, poistettava_vuoro)
                 if ok:
-                    st.success(viesti)
+                    st.session_state["toiminto_vahvistus"] = viesti
                     st.rerun()
                 else:
                     st.warning(viesti)
@@ -281,8 +302,8 @@ def main():
             st.info("Ei työvuoroja poistettavaksi.")
 
     st.subheader("Nykytila")
-    if "poissaolo_vahvistus" in st.session_state:
-        st.success(st.session_state.pop("poissaolo_vahvistus"))
+    if "toiminto_vahvistus" in st.session_state:
+        st.success(st.session_state.pop("toiminto_vahvistus"))
 
     st.write("**Työntekijät ja poissaolot:**")
     for t in tyontekijat:
@@ -297,11 +318,15 @@ def main():
 
     st.write("**Työtehtävät:**")
     for v in tehtavat:
-        tila = "Vapaa" if v.vapaa else f"Varattu ({v.tyontekija.nimi if v.tyontekija else '-'})"
+        tila = (
+            "Vapaa"
+            if v.vapaa
+            else f"Varattu ({v.tyontekija.nimi if v.tyontekija else '-'})"
+        )
         st.write(f"- {v.pvm} | {v.tehtava} | {v.paikka} | {tila}")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
 
 
