@@ -1,5 +1,8 @@
 # siivous-minidemo
 Nopea demo joka helpottaa siivousyrityksen vuorosuunnittelua tai päivittäistä työnjohtoa.
+Sovellus käyttää esimerkkidataa ja säilyttää muutokset vain aktiivisessa istunnossa (st.session_state).
+Tiedot eivät tallennu pysyvästi tietokantaan tai levylle.
+
 ## Ominaisuudet
 - **Vapaiden vuorojen määrittäminen:** Kohdista vapaana olevia työvuoroja työntekijöille.
 - **Poissaolojen kirjaaminen:** Tallenna työntekijöiden poissaolopäiviä tai -jaksoja.
