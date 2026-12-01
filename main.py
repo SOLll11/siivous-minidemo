@@ -1,3 +1,5 @@
+__author__ = "Sakari Ollikainen"
+
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Optional
@@ -23,7 +25,7 @@ class tyotehtava:
 
 
 
-
+# usea apufunktio työntekijöiden ja tehävien poistamiseen ja lisäämiseen
 def lisaa_tyontekija(tyontekijalista, tyo_id, nimi):
     uusi = tyontekija(tyo_id=tyo_id, nimi=nimi)
     tyontekijalista.append(uusi)
@@ -135,6 +137,12 @@ def alusta_demodata():
     return tyontekijat_lista, tehtavat_lista
 
 def main():
+    """Käynnistää ja renderöi siivousvuorojen toiminnanohjauksen Streamlit-käyttöliittymän.
+
+        Alustaa sovelluksen istuntotilan (työntekijät ja työtehtävät) sekä tarjoaa
+        näkymät vapaiden vuorojen jakamiseen, poissaolojen kirjaamiseen, henkilöstön
+        ja työvuorojen hallintaan sekä ajantasaisen tilanteen tarkasteluun.
+    """
     st.set_page_config(page_title="Siivousvuorojen minidemo", layout="wide")
     st.title("Siivousvuorojen toiminnanohjaus — Minidemo")
     st.caption(
